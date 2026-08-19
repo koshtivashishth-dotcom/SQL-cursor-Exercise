@@ -1,0 +1,245 @@
+-- Q1.
+DECLARE
+    CURSOR c_book IS 
+        SELECT book_id, title, price FROM book;
+    v_id    book.book_id%TYPE;
+    v_title book.title%TYPE;
+    v_price book.price%TYPE;
+BEGIN
+    OPEN c_book;
+    LOOP
+        FETCH c_book INTO v_id, v_title, v_price;
+        EXIT WHEN c_book%NOTFOUND;
+        DBMS_OUTPUT.PUT_LINE('ID: ' || v_id || ' | Title: ' || v_title || ' | Price: ' || v_price);
+    END LOOP;
+    CLOSE c_book;
+END;
+/
+
+
+-- Q2.
+DECLARE
+    CURSOR c_book IS 
+        SELECT book_id, title, price FROM book;
+BEGIN
+    -- Oracle automatically declares the record, opens the cursor, fetches rows, exits on %NOTFOUND, and closes the cursor.
+    FOR r IN c_book LOOP
+        DBMS_OUTPUT.PUT_LINE('ID: ' || r.book_id || ' | Title: ' || r.title || ' | Price: ' || r.price);
+    END LOOP;
+END;
+/
+
+
+-- Q3. 
+DECLARE
+    CURSOR c_pub IS 
+        SELECT pub_name, city, country FROM publisher;
+    r_pub c_pub%ROWTYPE;
+BEGIN
+    OPEN c_pub;
+    LOOP
+        FETCH c_pub INTO r_pub;
+        EXIT WHEN c_pub%NOTFOUND;
+        DBMS_OUTPUT.PUT_LINE('Publisher: ' || r_pub.pub_name || ' | City: ' || r_pub.city || ' | Country: ' || r_pub.country);
+    END LOOP;
+    CLOSE c_pub;
+END;
+/
+
+
+-- Q4. 
+DECLARE
+    CURSOR c_book IS 
+        SELECT title, price FROM book WHERE price > 500;
+    v_title book.title%TYPE;
+    v_price book.price%TYPE;
+BEGIN
+    OPEN c_book;
+    LOOP
+        FETCH c_book INTO v_title, v_price;
+        EXIT WHEN c_book%NOTFOUND;
+        DBMS_OUTPUT.PUT_LINE(c_book%ROWCOUNT || '. ' || v_title || ' (Rs. ' || v_price || ')');
+    END LOOP;
+    CLOSE c_book;
+END;
+/
+
+
+-- Q5. 
+DECLARE
+    CURSOR c_mem IS 
+        SELECT member_name, course, semester FROM lib_member;
+    v_name   lib_member.member_name%TYPE;
+    v_course lib_member.course%TYPE;
+    v_sem    lib_member.semester%TYPE;
+BEGIN
+    OPEN c_mem;
+    LOOP
+        FETCH c_mem INTO v_name, v_course, v_sem;
+        EXIT WHEN c_mem%NOTFOUND;
+        DBMS_OUTPUT.PUT_LINE(c_mem%ROWCOUNT || '. ' || UPPER(v_name) || ' (' || v_course || ' - Sem ' || v_sem || ')');
+    END LOOP;
+    CLOSE c_mem;
+END;
+/
+
+
+-- Q6. 
+DECLARE
+    CURSOR c_book IS 
+        SELECT title, price, stock FROM book;
+    v_title       book.title%TYPE;
+    v_price       book.price%TYPE;
+    v_stock       book.stock%TYPE;
+    v_item_val    NUMBER(12,2);
+    v_total_val   NUMBER(12,2) := 0;
+BEGIN
+    OPEN c_book;
+    LOOP
+        FETCH c_book INTO v_title, v_price, v_stock;
+        EXIT WHEN c_book%NOTFOUND;
+        v_item_val := v_price * v_stock;
+        v_total_val := v_total_val + v_item_val;
+        DBMS_OUTPUT.PUT_LINE(v_title || ' -> Stock Value: Rs. ' || v_item_val);
+    END LOOP;
+    CLOSE c_book;
+    DBMS_OUTPUT.PUT_LINE('-------------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Grand Total Stock Value: Rs. ' || v_total_val);
+END;
+/
+
+
+-- Q7. 
+DECLARE
+    CURSOR c_pub IS SELECT pub_name FROM publisher;
+    v_name publisher.pub_name%TYPE;
+BEGIN
+    IF c_pub%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor already open');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('Cursor is closed. Opening now...');
+        OPEN c_pub;
+    END IF;
+
+
+    IF c_pub%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Cursor is currently open.');
+    END IF;
+
+
+    FETCH c_pub INTO v_name;
+    CLOSE c_pub;
+
+
+    IF NOT c_pub%ISOPEN THEN
+        DBMS_OUTPUT.PUT_LINE('Verified: Cursor is now closed (%ISOPEN is FALSE).');
+    END IF;
+END;
+/
+
+
+-- Q8. 
+DECLARE
+    CURSOR c_unreturned IS 
+        SELECT issue_id, book_id, issue_date 
+        FROM book_issue 
+        WHERE return_date IS NULL;
+    r_issue c_unreturned%ROWTYPE;
+BEGIN
+    OPEN c_unreturned;
+    FETCH c_unreturned INTO r_issue;
+    IF c_unreturned%NOTFOUND THEN
+        DBMS_OUTPUT.PUT_LINE('All books returned');
+    ELSE
+        LOOP
+            DBMS_OUTPUT.PUT_LINE('Issue ID: ' || r_issue.issue_id || ' | Book ID: ' || r_issue.book_id || ' | Issue Date: ' || r_issue.issue_date);
+            FETCH c_unreturned INTO r_issue;
+            EXIT WHEN c_unreturned%NOTFOUND;
+        END LOOP;
+    END IF;
+    CLOSE c_unreturned;
+END;
+/
+
+
+-- Q9. 
+DECLARE
+    CURSOR c_join IS 
+        SELECT b.title, p.pub_name, p.country 
+        FROM book b 
+        JOIN publisher p ON b.pub_id = p.pub_id;
+BEGIN
+    FOR r IN c_join LOOP
+        DBMS_OUTPUT.PUT_LINE('Book: ' || r.title || ' | Publisher: ' || r.pub_name || ' (' || r.country || ')');
+    END LOOP;
+END;
+/
+
+
+-- Q10.
+DECLARE
+    CURSOR c_reorder IS 
+        SELECT book_id, title, stock FROM book WHERE stock < 5;
+    v_id    book.book_id%TYPE;
+    v_title book.title%TYPE;
+    v_stock book.stock%TYPE;
+    v_count NUMBER := 0;
+BEGIN
+    OPEN c_reorder;
+    LOOP
+        FETCH c_reorder INTO v_id, v_title, v_stock;
+        EXIT WHEN c_reorder%NOTFOUND;
+        v_count := v_count + 1;
+        DBMS_OUTPUT.PUT_LINE('ID: ' || v_id || ' | Title: ' || RPAD(v_title, 30) || ' | Stock: ' || v_stock || ' [REORDER]');
+    END LOOP;
+    CLOSE c_reorder;
+    DBMS_OUTPUT.PUT_LINE('-------------------------------------------');
+    DBMS_OUTPUT.PUT_LINE('Total books needing reorder: ' || v_count);
+END;
+/
+
+-- Q11. 
+DECLARE
+    CURSOR c_top_books IS 
+        SELECT title, price FROM book ORDER BY price DESC;
+    v_title book.title%TYPE;
+    v_price book.price%TYPE;
+BEGIN
+    OPEN c_top_books;
+    LOOP
+        FETCH c_top_books INTO v_title, v_price;
+        EXIT WHEN c_top_books%NOTFOUND;
+        DBMS_OUTPUT.PUT_LINE(c_top_books%ROWCOUNT || '. ' || v_title || ' - Rs. ' || v_price);
+        EXIT WHEN c_top_books%ROWCOUNT = 5;
+    END LOOP;
+    CLOSE c_top_books;
+END;
+/
+
+
+-- Q12. 
+DECLARE
+    CURSOR c_update_stock IS 
+        SELECT book_id, title, stock 
+        FROM book 
+        WHERE category = 'Database' 
+        FOR UPDATE OF stock;
+    v_id        book.book_id%TYPE;
+    v_title     book.title%TYPE;
+    v_old_stock book.stock%TYPE;
+BEGIN
+    OPEN c_update_stock;
+    LOOP
+        FETCH c_update_stock INTO v_id, v_title, v_old_stock;
+        EXIT WHEN c_update_stock%NOTFOUND;
+        
+        UPDATE book 
+        SET stock = stock + 10 
+        WHERE CURRENT OF c_update_stock;
+        
+        DBMS_OUTPUT.PUT_LINE('Book: ' || v_title || ' | Old Stock: ' || v_old_stock || ' -> New Stock: ' || (v_old_stock + 10));
+    END LOOP;
+    CLOSE c_update_stock;
+    COMMIT;
+END;
+/
