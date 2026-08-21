@@ -1,0 +1,73 @@
+Q1. Cause & Correction:
+- Cause: In a cursor FOR loop, Oracle automatically manages OPEN and CLOSE.
+         Attempting to access c_book%ROWCOUNT and executing CLOSE c_book after the loop raises ORA-01001.
+*/
+DECLARE
+    CURSOR c_book (p_cat VARCHAR2) IS 
+        SELECT book_id, title FROM book WHERE category = p_cat;
+    v_count NUMBER := 0;
+BEGIN
+    FOR r IN c_book('Database') LOOP
+        v_count := v_count + 1;
+        DBMS_OUTPUT.PUT_LINE(r.book_id || ' - ' || r.title);
+    END LOOP;
+    
+    IF v_count = 0 THEN
+        DBMS_OUTPUT.PUT_LINE('No books found');
+    END IF;
+END;
+/
+
+
+/*
+Q2. Compilation Error:
+- Error: PLS-00103. Cursor parameter formal types cannot specify size/precision (VARCHAR2(20) is illegal).
+- Correction: Change parameter to VARCHAR2 without length constraint:
+  CURSOR c_mem (p_course VARCHAR2) IS ...
+*/
+
+
+/*
+Q3. Output Prediction:
+1 : Database System Concepts
+2 : Operating System Design
+3 : Java Complete Reference
+4 : Computer Networks
+5 : Oracle SQL Handbook
+6 : Advanced DBMS
+7 : Cloud Computing Essentials
+Final ROWCOUNT = 7
+
+
+Explanation: c%ROWCOUNT increments on every fetch. After all 7 rows are fetched,
+the next fetch fails (%NOTFOUND = TRUE), and the loop exits. The final ROWCOUNT remains 7 until closed.
+*/
+
+
+/*
+Q4. Error without Argument & DEFAULT behavior:
+- Error & Stage: Fails at COMPILATION with "PLS-00306: wrong number or types of arguments in call to 'C_BOOK'".
+- With DEFAULT: When a default value is supplied (p_cat VARCHAR2 DEFAULT 'Database'), Oracle compiles cleanly and uses the default value when invoked without arguments.
+*/
+
+
+/*
+Q5. Comparison Table:
+----------------------------------------------------------------------------------------------------------------------
+Feature                    | Implicit Cursor      | Explicit (Simple) Cursor | Parameterised Cursor
+----------------------------------------------------------------------------------------------------------------------
+Who declares it            | Oracle Engine        | Developer in DECLARE     | Developer in DECLARE
+Who opens/closes it        | Oracle Engine        | Developer (or FOR loop)  | Developer (or FOR loop)
+Reusable with diff values  | No                   | No                       | Yes
+Best situation             | Single-row SELECT,   | Fixed multi-row fetch    | Repeated multi-row queries
+                           | DML (UPDATE/DELETE)  | without input criteria   | with dynamic parameters
+----------------------------------------------------------------------------------------------------------------------
+*/
+
+
+/*
+Q6. Unopened Cursor Attribute Behavior:
+- Exception: %ISOPEN
+- Return Value: It evaluates safely to FALSE.
+  All other attributes (%FOUND, %NOTFOUND, %ROWCOUNT) raise ORA-01001 (invalid cursor) when referenced on an unopened cursor.
+*/
